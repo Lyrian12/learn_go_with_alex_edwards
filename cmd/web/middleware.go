@@ -3,7 +3,33 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"strings"
+
+	"github.com/alexedwards/scs/v2"
+	"github.com/justinas/nosurf"
 )
+
+type dynamicMiddleware struct {
+	sessionManager *scs.SessionManager
+}
+
+func (dm *dynamicMiddleware) Then(next http.Handler) http.Handler {
+	return dm.sessionManager.LoadAndSave(next)
+}
+
+func (dm *dynamicMiddleware) ThenFunc(fn http.HandlerFunc) http.HandlerFunc {
+	return dm.Then(fn).ServeHTTP
+}
+
+func (app *application) requireAuthentication(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !app.isAuthenticated(r) {
+			http.Redirect(w, r, "/user/login", http.StatusSeeOther)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
 
 func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -35,4 +61,17 @@ func (app *application) recoverPanic(next http.Handler) http.Handler {
 		}()
 		next.ServeHTTP(w, r)
 	})
+}
+
+func csrfProtection(next http.Handler) http.Handler {
+	csrfHandler := nosurf.New(next)
+	csrfHandler.SetBaseCookie(http.Cookie{
+		HttpOnly: true,
+		Path:     "/",
+		Secure:   true,
+	})
+	csrfHandler.ExemptFunc(func(r *http.Request) bool {
+		return strings.HasPrefix(r.URL.Path, "/static/")
+	})
+	return csrfHandler
 }

@@ -1,16 +1,18 @@
 package validator
 
 import (
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
 
 type Validator struct {
-	Errors map[string]string
+	NonFieldErrors []string
+	Errors         map[string]string
 }
 
 func (v *Validator) Valid() bool {
-	return len(v.Errors) == 0
+	return len(v.Errors) == 0 && len(v.NonFieldErrors) == 0
 }
 
 func (v *Validator) AddError(key, message string) {
@@ -42,4 +44,16 @@ func PermittedInt(value int, permittedValues ...int) bool {
 		}
 	}
 	return false
+}
+
+func MinChars(value string, n int) bool {
+	return utf8.RuneCountInString(value) >= n
+}
+
+func matches(value string, pattern string) bool {
+	return regexp.MustCompile(pattern).MatchString(value)
+}
+
+func (v *Validator) AddNonFieldError(message string) {
+	v.NonFieldErrors = append(v.NonFieldErrors, message)
 }

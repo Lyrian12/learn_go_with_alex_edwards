@@ -1,0 +1,25 @@
+{{define "title"}}Sign up{{end}}
+{{define "main"}}
+<h2>Sign up</h2>
+<form action="/user/signup" method="POST" novalidate>
+<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
+<div>
+<label for="name">Name:</label>
+{{with .Form.Errors.name}}<span class="error">{{.}}</span>{{end}}
+<input id="name" type="text" name="name" value="{{.Form.Name}}" autocomplete="name" required>
+</div>
+<div>
+<label for="email">Email:</label>
+{{with .Form.Errors.email}}<span class="error">{{.}}</span>{{end}}
+<input id="email" type="email" name="email" value="{{.Form.Email}}" autocomplete="email" required>
+</div>
+<div>
+<label for="password">Password:</label>
+{{with .Form.Errors.password}}<span class="error">{{.}}</span>{{end}}
+<input id="password" type="password" name="password" autocomplete="new-password" required>
+</div>
+<div>
+<input type="submit" value="Sign up">
+</div>
+</form>
+{{end}}

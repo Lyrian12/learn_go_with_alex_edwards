@@ -19,6 +19,7 @@ type application struct {
 	errorLog       *log.Logger
 	infoLog        *log.Logger
 	snippets       *models.SnippetModel
+	users          *models.UserModel
 	sessionManager *scs.SessionManager
 }
 
@@ -48,6 +49,7 @@ func main() {
 		infoLog:        infoLog,
 		snippets:       &models.SnippetModel{DB: db},
 		sessionManager: sessionManager,
+		users:          &models.UserModel{DB: db},
 	}
 
 	tlsConfig := &tls.Config{

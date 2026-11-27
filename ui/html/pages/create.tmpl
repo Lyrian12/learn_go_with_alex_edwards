@@ -1,6 +1,7 @@
 {{ define "title" }} create a New Snippet{{end}}
 {{define "main"}}
 <form action="/create" method="POST">
+<input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 <div>
 <label for="title">Title:</label>
 {{with .Form.Errors.title}}<span class="error">{{.}}</span>{{end}}
