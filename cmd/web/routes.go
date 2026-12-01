@@ -21,6 +21,9 @@ func (app *application) routes() http.Handler {
 
 	fileserver := http.FileServer(http.Dir("./ui/static"))
 	router.Handler(http.MethodGet, "/static/*filepath", http.StripPrefix("/static", fileserver))
+
+	router.HandlerFunc(http.MethodGet, "/ping", ping)
+
 	router.Handler(http.MethodGet, "/", dynamic(http.HandlerFunc(app.home)))
 	router.Handler(http.MethodGet, "/snippet/:id", dynamic(http.HandlerFunc(app.snippetView)))
 
@@ -31,7 +34,6 @@ func (app *application) routes() http.Handler {
 	router.Handler(http.MethodGet, "/user/login", dynamic(http.HandlerFunc(app.userLogin)))
 	router.Handler(http.MethodPost, "/user/login", dynamic(http.HandlerFunc(app.userLoginPost)))
 	router.Handler(http.MethodPost, "/user/logout", protected(http.HandlerFunc(app.userLogoutPost)))
-
 	return app.recoverPanic(app.logRequest(secureHeaders(csrfProtection(router))))
 
 }
