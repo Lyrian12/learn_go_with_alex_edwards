@@ -1,25 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
 
-	"github.com/alexedwards/scs/v2"
 	"github.com/justinas/nosurf"
 )
-
-type dynamicMiddleware struct {
-	sessionManager *scs.SessionManager
-}
-
-func (dm *dynamicMiddleware) Then(next http.Handler) http.Handler {
-	return dm.sessionManager.LoadAndSave(next)
-}
-
-func (dm *dynamicMiddleware) ThenFunc(fn http.HandlerFunc) http.HandlerFunc {
-	return dm.Then(fn).ServeHTTP
-}
 
 func (app *application) requireAuthentication(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -33,9 +21,8 @@ func (app *application) requireAuthentication(next http.Handler) http.Handler {
 
 func secureHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("content security policy", "default-src 'self'; style-src 'self' fonts.googleapis.com; font-src fonts-gstatic.com")
-
-		w.Header().Set("Referer-Policy", "origin-when-cross-origin")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' fonts.googleapis.com; font-src fonts.gstatic.com")
+		w.Header().Set("Referrer-Policy", "origin-when-cross-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "deny")
 		w.Header().Set("X-XSS-Protection", "0")
@@ -74,4 +61,24 @@ func csrfProtection(next http.Handler) http.Handler {
 		return strings.HasPrefix(r.URL.Path, "/static/")
 	})
 	return csrfHandler
+}
+
+func (app *application) authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id := app.sessionManager.GetInt(r.Context(), "authenticatedUserID")
+		if id == 0 {
+			next.ServeHTTP(w, r)
+			return
+		}
+		exists, err := app.users.Exists(r.Context(), id)
+		if err != nil {
+			app.serverError(w, err)
+			return
+		}
+		if exists {
+			ctx := context.WithValue(r.Context(), isAuthenticatedContextKey, true)
+			r = r.WithContext(ctx)
+		}
+		next.ServeHTTP(w, r)
+	})
 }

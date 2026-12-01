@@ -25,3 +25,10 @@ func (app *application) newTemplateData(r *http.Request) *templateData {
 		CSRFToken:       nosurf.Token(r),
 	}
 }
+
+func humanDate(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format("2 Jan 2006 at 15:04")
+}

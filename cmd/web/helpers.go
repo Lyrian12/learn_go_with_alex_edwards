@@ -21,5 +21,6 @@ func (app *application) notFound(w http.ResponseWriter) {
 }
 
 func (app *application) isAuthenticated(r *http.Request) bool {
-	return app.sessionManager.Exists(r.Context(), "authenticatedUserID")
+	authenticated, ok := r.Context().Value(isAuthenticatedContextKey).(bool)
+	return ok && authenticated
 }

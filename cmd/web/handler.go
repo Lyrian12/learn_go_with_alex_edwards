@@ -65,7 +65,7 @@ func (app *application) renderCreateForm(w http.ResponseWriter, r *http.Request,
 
 func (app *application) home(w http.ResponseWriter, r *http.Request) {
 
-	snippets, err := app.snippets.Latest()
+	snippets, err := app.snippets.Latest(r.Context())
 	if err != nil {
 		app.serverError(w, err)
 		return
@@ -104,7 +104,7 @@ func (app *application) snippetView(w http.ResponseWriter, r *http.Request) {
 		app.notFound(w)
 		return
 	}
-	snippet, err := app.snippets.Get(id)
+	snippet, err := app.snippets.Get(r.Context(), id)
 	if err != nil {
 		if errors.Is(err, models.ErrNoRecord) {
 			app.notFound(w)
@@ -167,7 +167,7 @@ func (app *application) snippetCreatePost(w http.ResponseWriter, r *http.Request
 	}
 
 	title := strings.TrimSpace(form.Title)
-	id, err := app.snippets.Insert(title, form.Content, expires)
+	id, err := app.snippets.Insert(r.Context(), title, form.Content, expires)
 	if err != nil {
 		app.serverError(w, err)
 		return
@@ -233,7 +233,7 @@ func (app *application) userSignupPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := app.users.Insert(form.Name, form.Email, form.Password); err != nil {
+	if err := app.users.Insert(r.Context(), form.Name, form.Email, form.Password); err != nil {
 		if errors.Is(err, models.ErrDuplicateEmail) {
 			form.AddError("email", "An account with this email address already exists.")
 			app.renderSignupForm(w, r, form, http.StatusUnprocessableEntity)
@@ -305,7 +305,7 @@ func (app *application) userLoginPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	id, err := app.users.Authenticate(form.Email, form.Password)
+	id, err := app.users.Authenticate(r.Context(), form.Email, form.Password)
 	if err != nil {
 		if errors.Is(err, models.ErrInvalidCredentials) {
 			form.AddNonFieldError("Email or password is incorrect.")
