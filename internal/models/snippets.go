@@ -7,6 +7,12 @@ import (
 	"time"
 )
 
+type SnippetModelInterface interface {
+	Insert(ctx context.Context, title string, content string, expires int) (int, error)
+	Get(ctx context.Context, id int) (*Snippet, error)
+	Latest(ctx context.Context) ([]*Snippet, error)
+}
+
 type Snippet struct {
 	ID      int
 	Title   string

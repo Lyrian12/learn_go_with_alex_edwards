@@ -1,31 +1,31 @@
 package mocks
 
 import (
+	"context"
 	"gojourney/internal/models"
-	"time"
 )
 
-var mockSnippet = &models.Snippet{
-	ID:      1,
-	Title:   "An old silent pond",
-	Content: "An old silent pond...\nA frog jumps into the pond,\nsplash! Silence again.",
-	Created: time.Now(),
-	Expires: time.Now().Add(7 * 24 * time.Hour),
-}
+type UserModel struct{}
 
-type SnippetModel struct{}
-
-func (m *SnippetModel) Insert(title, content string, expires int) (int, error) {
-	return 2, nil
-}
-func (m *SnippetModel) Get(id int) (*models.Snippet, error) {
-	switch id {
-	case 1:
-		return mockSnippet, nil
+func (m *UserModel) Insert(ctx context.Context, name, email, password string) error {
+	switch email {
+	case "dupe@example.com":
+		return models.ErrDuplicateEmail
 	default:
-		return nil, models.ErrNoRecord
+		return nil
 	}
 }
-func (m *SnippetModel) Latest() ([]*models.Snippet, error) {
-	return []*models.Snippet{mockSnippet}, nil
+func (m *UserModel) Authenticate(ctx context.Context, email, password string) (int, error) {
+	if email == "alice@example.com" && password == "pa$$word" {
+		return 1, nil
+	}
+	return 0, models.ErrInvalidCredentials
+}
+func (m *UserModel) Exists(ctx context.Context, id int) (bool, error) {
+	switch id {
+	case 1:
+		return true, nil
+	default:
+		return false, nil
+	}
 }
